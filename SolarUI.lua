@@ -157,9 +157,100 @@ function SolarUI:CreateWindow(options)
 	window.BackgroundColor3 = Theme.Window
 	window.BorderSizePixel = 0
 	window.Active = true
+	window.ClipsDescendants = true
 	window.Parent = screen
 	corner(window, 10)
 	stroke(window, Theme.Stroke, 1)
+
+	local backgroundImage = Instance.new("ImageLabel")
+	backgroundImage.Name = "Background"
+	backgroundImage.Size = UDim2.fromScale(1, 1)
+	backgroundImage.BackgroundTransparency = 1
+	backgroundImage.BorderSizePixel = 0
+	backgroundImage.ScaleType = Enum.ScaleType.Crop
+	backgroundImage.Image = ""
+	backgroundImage.Visible = false
+	backgroundImage.ZIndex = 0
+	backgroundImage.Parent = window
+
+	local tint = Instance.new("Frame")
+	tint.Name = "Tint"
+	tint.Size = UDim2.fromScale(1, 1)
+	tint.BackgroundColor3 = Color3.fromRGB(12, 18, 24)
+	tint.BackgroundTransparency = 1
+	tint.BorderSizePixel = 0
+	tint.ZIndex = 1
+	tint.Parent = window
+
+	local glassOn = false
+	local panels = {}
+	local function markPanel(inst, amount)
+		inst:SetAttribute("SolarPanel", true)
+		inst:SetAttribute("Glass", amount or 0.38)
+		table.insert(panels, inst)
+		if glassOn then
+			inst.BackgroundTransparency = inst:GetAttribute("Glass")
+		end
+		return inst
+	end
+
+	local function applyGlass(on)
+		glassOn = on and true or false
+		window.BackgroundTransparency = glassOn and 1 or 0
+		for _, inst in ipairs(panels) do
+			if inst.Parent then
+				inst.BackgroundTransparency = glassOn and (inst:GetAttribute("Glass") or 0.38) or 0
+			end
+		end
+	end
+
+	local function resolveImage(source)
+		if source == nil or source == false or source == "" then
+			return ""
+		end
+		if type(source) == "number" then
+			return "rbxassetid://" .. tostring(source)
+		end
+		local text = tostring(source)
+		if text:match("^rbxasset") then
+			return text
+		end
+		if text:match("^https?://") then
+			local requestFn = (type(request) == "function" and request)
+				or (type(http_request) == "function" and http_request)
+				or (syn and type(syn.request) == "function" and syn.request)
+				or (http and type(http.request) == "function" and http.request)
+			if requestFn and type(getcustomasset) == "function" and type(writefile) == "function" then
+				local ok, response = pcall(requestFn, { Url = text, Method = "GET" })
+				local body = ok and type(response) == "table" and (response.Body or response.body)
+				if type(body) == "string" and #body > 32 then
+					local ext = text:match("%.(%a+)[%?#]?$") or "png"
+					if ext ~= "png" and ext ~= "jpg" and ext ~= "jpeg" and ext ~= "webp" then
+						ext = "png"
+					end
+					local path = "SolarUI/background." .. ext
+					pcall(function()
+						if type(makefolder) == "function" then
+							makefolder("SolarUI")
+						end
+						writefile(path, body)
+					end)
+					local okAsset, asset = pcall(getcustomasset, path)
+					if okAsset and type(asset) == "string" and asset ~= "" then
+						return asset
+					end
+				end
+			end
+			return text
+		end
+		if type(getcustomasset) == "function" then
+			local okAsset, asset = pcall(getcustomasset, text)
+			if okAsset and type(asset) == "string" and asset ~= "" then
+				return asset
+			end
+		end
+		return text
+	end
 
 	local titleBar = Instance.new("Frame")
 	titleBar.Name = "TitleBar"
@@ -167,15 +258,19 @@ function SolarUI:CreateWindow(options)
 	titleBar.BackgroundColor3 = Theme.TitleBar
 	titleBar.BorderSizePixel = 0
 	titleBar.Active = true
+	titleBar.ZIndex = 3
 	titleBar.Parent = window
 	corner(titleBar, 10)
+	markPanel(titleBar, 0.28)
 
 	local titleFill = Instance.new("Frame")
 	titleFill.Size = UDim2.new(1, 0, 0, 12)
 	titleFill.Position = UDim2.new(0, 0, 1, -12)
 	titleFill.BackgroundColor3 = Theme.TitleBar
 	titleFill.BorderSizePixel = 0
+	titleFill.ZIndex = 3
 	titleFill.Parent = titleBar
+	markPanel(titleFill, 0.28)
 
 	local titleText = label(titleBar, options.name or "Solar", 15, FONT_BOLD, Theme.Text)
 	titleText.Position = UDim2.fromOffset(16, 0)
@@ -221,6 +316,7 @@ function SolarUI:CreateWindow(options)
 	body.Position = UDim2.fromOffset(0, 42)
 	body.Size = UDim2.new(1, 0, 1, -42)
 	body.BackgroundTransparency = 1
+	body.ZIndex = 3
 	body.Parent = window
 
 	local sidebar = Instance.new("Frame")
@@ -228,7 +324,9 @@ function SolarUI:CreateWindow(options)
 	sidebar.Size = UDim2.new(0, 168, 1, 0)
 	sidebar.BackgroundColor3 = Theme.Sidebar
 	sidebar.BorderSizePixel = 0
+	sidebar.ZIndex = 3
 	sidebar.Parent = body
+	markPanel(sidebar, 0.22)
 
 	local sideList = Instance.new("Frame")
 	sideList.BackgroundTransparency = 1
@@ -312,8 +410,10 @@ function SolarUI:CreateWindow(options)
 		button.BorderSizePixel = 0
 		button.AutoButtonColor = false
 		button.Text = ""
+		button.ZIndex = 4
 		button.Parent = sideList
 		corner(button, 6)
+		markPanel(button, 0.35)
 
 		local accent = Instance.new("Frame")
 		accent.Size = UDim2.new(0, 3, 1, -12)
@@ -384,9 +484,11 @@ function SolarUI:CreateWindow(options)
 			row.BackgroundColor3 = Theme.Row
 			row.BorderSizePixel = 0
 			row.LayoutOrder = nextOrder()
+			row.ZIndex = 4
 			row.Parent = page
 			corner(row, 8)
 			stroke(row, Theme.Stroke, 1)
+			markPanel(row, 0.42)
 
 			local name = label(row, toggleOptions.name or "Toggle", 14, FONT_MED, Theme.Text)
 			name.Position = UDim2.fromOffset(12, toggleOptions.description and 8 or 0)
@@ -451,9 +553,11 @@ function SolarUI:CreateWindow(options)
 			row.AutoButtonColor = false
 			row.Text = ""
 			row.LayoutOrder = nextOrder()
+			row.ZIndex = 4
 			row.Parent = page
 			corner(row, 8)
 			stroke(row, Theme.Stroke, 1)
+			markPanel(row, 0.42)
 
 			local name = label(row, buttonOptions.name or "Button", 14, FONT_MED, Theme.Text)
 			name.Position = UDim2.fromOffset(12, buttonOptions.description and 8 or 0)
@@ -492,9 +596,11 @@ function SolarUI:CreateWindow(options)
 			row.BackgroundColor3 = Theme.Row
 			row.BorderSizePixel = 0
 			row.LayoutOrder = nextOrder()
+			row.ZIndex = 4
 			row.Parent = page
 			corner(row, 8)
 			stroke(row, Theme.Stroke, 1)
+			markPanel(row, 0.42)
 
 			local name = label(row, textOptions.name or "Status", 13, FONT_MED, Theme.Text)
 			name.Position = UDim2.fromOffset(12, 8)
@@ -524,9 +630,11 @@ function SolarUI:CreateWindow(options)
 			row.BackgroundColor3 = Theme.Row
 			row.BorderSizePixel = 0
 			row.LayoutOrder = nextOrder()
+			row.ZIndex = 4
 			row.Parent = page
 			corner(row, 8)
 			stroke(row, Theme.Stroke, 1)
+			markPanel(row, 0.42)
 
 			local name = label(row, dropOptions.name or "Dropdown", 14, FONT_MED, Theme.Text)
 			name.Position = UDim2.fromOffset(12, dropOptions.description and 8 or 6)
@@ -694,9 +802,11 @@ function SolarUI:CreateWindow(options)
 			row.BackgroundColor3 = Theme.Row
 			row.BorderSizePixel = 0
 			row.LayoutOrder = nextOrder()
+			row.ZIndex = 4
 			row.Parent = page
 			corner(row, 8)
 			stroke(row, Theme.Stroke, 1)
+			markPanel(row, 0.42)
 
 			local name = label(row, inputOptions.name or "Input", 14, FONT_MED, Theme.Text)
 			name.Position = UDim2.fromOffset(12, 8)
@@ -761,6 +871,27 @@ function SolarUI:CreateWindow(options)
 		end
 
 		return tabApi
+	end
+
+	function api:SetBackground(source, tintColor, panelTransparency)
+		local image = resolveImage(source)
+		backgroundImage.Image = image
+		backgroundImage.Visible = image ~= ""
+		if typeof(tintColor) == "Color3" then
+			tint.BackgroundColor3 = tintColor
+		end
+		tint.BackgroundTransparency = image == "" and 1 or 0.55
+		if type(panelTransparency) == "number" then
+			for _, inst in ipairs(panels) do
+				inst:SetAttribute("Glass", panelTransparency)
+			end
+		end
+		applyGlass(image ~= "")
+		return image ~= ""
+	end
+
+	if options.background or options.backgroundImage then
+		api:SetBackground(options.background or options.backgroundImage, options.tint, options.panelTransparency)
 	end
 
 	function api:Notify(notice)
