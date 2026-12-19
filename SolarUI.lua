@@ -1059,8 +1059,7 @@ function SolarUI:CreateWindow(options)
 			local value = if type(saved) == "string" then saved else tostring(inputOptions.value or "")
 
 			local row = Instance.new("Frame")
-			row.Size = UDim2.new(1, 0, 0, 0)
-			row.AutomaticSize = Enum.AutomaticSize.Y
+			row.Size = UDim2.new(1, 0, 0, inputOptions.description and 56 or 44)
 			row.BackgroundColor3 = Theme.Row
 			row.BorderSizePixel = 0
 			row.LayoutOrder = nextOrder()
@@ -1068,24 +1067,23 @@ function SolarUI:CreateWindow(options)
 			row.Parent = page
 			corner(row, 8)
 			markPanel(row, 0.12)
-			pad(row, 14, 14, 10, 12)
-			list(row, 6)
 
 			local name = label(row, inputOptions.name or "Input", 14, FONT_MED, Theme.Text)
-			name.Size = UDim2.new(1, 0, 0, 16)
+			name.Position = UDim2.fromOffset(14, inputOptions.description and 8 or 6)
+			name.Size = UDim2.new(1, -188, 0, 18)
 			name.ZIndex = 6
 
 			if inputOptions.description then
 				local desc = label(row, inputOptions.description, 12, FONT, Theme.SubText)
-				desc.Size = UDim2.new(1, 0, 0, 0)
-				desc.AutomaticSize = Enum.AutomaticSize.Y
-				desc.TextWrapped = true
-				desc.TextYAlignment = Enum.TextYAlignment.Top
+				desc.Position = UDim2.fromOffset(14, 30)
+				desc.Size = UDim2.new(0.52, 0, 0, 16)
+				desc.TextTruncate = Enum.TextTruncate.AtEnd
 				desc.ZIndex = 6
 			end
 
 			local box = Instance.new("TextBox")
-			box.Size = UDim2.new(1, 0, 0, 30)
+			box.Size = UDim2.fromOffset(156, 30)
+			box.Position = UDim2.new(1, -170, 0, inputOptions.description and 13 or 7)
 			box.BackgroundColor3 = Theme.Field
 			box.BackgroundTransparency = 0
 			box.Text = value
@@ -1100,7 +1098,7 @@ function SolarUI:CreateWindow(options)
 			box.ZIndex = 6
 			box.Parent = row
 			corner(box, 8)
-			local boxStroke = stroke(box, Theme.Line, 1, 0.82)
+			local boxStroke = stroke(box, Theme.Line, 1, 0.8)
 			pad(box, 10, 10, 0, 0)
 			box.Focused:Connect(function()
 				tween(boxStroke, QUICK, { Color = Theme.Accent, Transparency = 0.35 })
@@ -1108,9 +1106,9 @@ function SolarUI:CreateWindow(options)
 
 			local input = { value = value }
 			local errorText = label(row, "", 11, FONT, Theme.Danger)
-			errorText.Size = UDim2.new(1, 0, 0, 0)
-			errorText.AutomaticSize = Enum.AutomaticSize.Y
-			errorText.TextWrapped = true
+			errorText.Position = UDim2.fromOffset(14, 50)
+			errorText.Size = UDim2.new(1, -188, 0, 14)
+			errorText.TextTruncate = Enum.TextTruncate.AtEnd
 			errorText.Visible = false
 			errorText.ZIndex = 6
 
@@ -1121,6 +1119,7 @@ function SolarUI:CreateWindow(options)
 					if ok == false then
 						errorText.Text = tostring(err or "Invalid")
 						errorText.Visible = true
+						row.Size = UDim2.new(1, 0, 0, 70)
 						box.Text = input.value
 						tween(boxStroke, QUICK, { Color = Theme.Danger, Transparency = 0.2 })
 						return
@@ -1128,7 +1127,8 @@ function SolarUI:CreateWindow(options)
 				end
 				errorText.Text = ""
 				errorText.Visible = false
-				tween(boxStroke, QUICK, { Color = Theme.Line, Transparency = 0.82 })
+				row.Size = UDim2.new(1, 0, 0, inputOptions.description and 56 or 44)
+				tween(boxStroke, QUICK, { Color = Theme.Line, Transparency = 0.8 })
 				input.value = text
 				if inputOptions.flag then
 					flags[inputOptions.flag] = input.value
