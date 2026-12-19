@@ -2,8 +2,8 @@ local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/elliecodin
 
 local window = UI:CreateWindow({
 	name = "Pet Care",
-	subtitle = "Solar UI",
-	background = "https://raw.githubusercontent.com/elliecodinglol/solar-ui/main/background.png",
+	subtitle = "Pet care",
+	background = "https://raw.githubusercontent.com/elliecodinglol/solar-ui/main/bg.png",
 	tint = Color3.fromRGB(8, 10, 14),
 })
 
