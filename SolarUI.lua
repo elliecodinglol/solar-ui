@@ -6,15 +6,15 @@ local UserInputService = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 
 local Theme = {
-	Window = Color3.fromRGB(32, 32, 36),
-	Sidebar = Color3.fromRGB(24, 24, 28),
-	TitleBar = Color3.fromRGB(38, 38, 42),
-	Row = Color3.fromRGB(46, 46, 52),
-	RowHover = Color3.fromRGB(54, 54, 60),
-	Stroke = Color3.fromRGB(68, 68, 76),
-	Text = Color3.fromRGB(244, 244, 246),
-	SubText = Color3.fromRGB(164, 164, 174),
-	Muted = Color3.fromRGB(120, 120, 130),
+	Window = Color3.fromRGB(16, 18, 22),
+	Sidebar = Color3.fromRGB(10, 12, 16),
+	TitleBar = Color3.fromRGB(12, 14, 18),
+	Row = Color3.fromRGB(8, 10, 14),
+	RowHover = Color3.fromRGB(18, 22, 28),
+	Stroke = Color3.fromRGB(255, 255, 255),
+	Text = Color3.fromRGB(248, 248, 250),
+	SubText = Color3.fromRGB(196, 200, 208),
+	Muted = Color3.fromRGB(154, 160, 170),
 	Accent = Color3.fromRGB(96, 205, 255),
 	AccentInk = Color3.fromRGB(16, 24, 32),
 	ToggleOff = Color3.fromRGB(78, 78, 86),
@@ -153,20 +153,20 @@ function SolarUI:CreateWindow(options)
 
 	local window = Instance.new("Frame")
 	window.Name = "Window"
-	window.Size = UDim2.fromOffset(700, 480)
-	window.Position = UDim2.new(0.5, -350, 0.5, -240)
+	window.Size = UDim2.fromOffset(760, 500)
+	window.Position = UDim2.new(0.5, -380, 0.5, -250)
 	window.BackgroundColor3 = Theme.Window
 	window.BorderSizePixel = 0
 	window.Active = true
 	window.ClipsDescendants = true
 	window.Parent = screen
-	corner(window, 12)
-	stroke(window, Color3.fromRGB(255, 255, 255), 1, 0.82)
+	corner(window, 14)
+	stroke(window, Theme.Accent, 1, 0.72)
 
 	local shadow = Instance.new("Frame")
 	shadow.Name = "Shadow"
-	shadow.Size = UDim2.fromOffset(724, 500)
-	shadow.Position = UDim2.new(0.5, -358, 0.5, -236)
+	shadow.Size = UDim2.fromOffset(784, 520)
+	shadow.Position = UDim2.new(0.5, -388, 0.5, -246)
 	shadow.BackgroundColor3 = Color3.new(0, 0, 0)
 	shadow.BackgroundTransparency = 0.45
 	shadow.BorderSizePixel = 0
@@ -266,22 +266,22 @@ function SolarUI:CreateWindow(options)
 
 	local titleBar = Instance.new("Frame")
 	titleBar.Name = "TitleBar"
-	titleBar.Size = UDim2.new(1, 0, 0, 52)
+	titleBar.Size = UDim2.new(1, 0, 0, 58)
 	titleBar.BackgroundColor3 = Theme.TitleBar
 	titleBar.BorderSizePixel = 0
 	titleBar.Active = true
 	titleBar.ZIndex = 4
 	titleBar.Parent = window
-	markPanel(titleBar, 0.5)
+	markPanel(titleBar, 0.42)
 
-	local titleText = label(titleBar, options.name or "Solar", 16, FONT_BOLD, Theme.Text)
-	titleText.Position = UDim2.fromOffset(18, 6)
-	titleText.Size = UDim2.new(1, -130, 0, 20)
+	local titleText = label(titleBar, options.name or "Solar", 18, FONT_BOLD, Theme.Text)
+	titleText.Position = UDim2.fromOffset(20, 8)
+	titleText.Size = UDim2.new(1, -130, 0, 22)
 	titleText.ZIndex = 5
 
 	if options.subtitle and options.subtitle ~= "" then
 		local sub = label(titleBar, options.subtitle, 12, FONT, Theme.SubText)
-		sub.Position = UDim2.fromOffset(18, 26)
+		sub.Position = UDim2.fromOffset(20, 30)
 		sub.Size = UDim2.new(1, -130, 0, 16)
 		sub.ZIndex = 5
 	else
@@ -319,20 +319,20 @@ function SolarUI:CreateWindow(options)
 
 	local body = Instance.new("Frame")
 	body.Name = "Body"
-	body.Position = UDim2.fromOffset(0, 52)
-	body.Size = UDim2.new(1, 0, 1, -52)
+	body.Position = UDim2.fromOffset(0, 58)
+	body.Size = UDim2.new(1, 0, 1, -58)
 	body.BackgroundTransparency = 1
 	body.ZIndex = 3
 	body.Parent = window
 
 	local sidebar = Instance.new("Frame")
 	sidebar.Name = "Sidebar"
-	sidebar.Size = UDim2.new(0, 156, 1, 0)
+	sidebar.Size = UDim2.new(0, 176, 1, 0)
 	sidebar.BackgroundColor3 = Theme.Sidebar
 	sidebar.BorderSizePixel = 0
 	sidebar.ZIndex = 4
 	sidebar.Parent = body
-	markPanel(sidebar, 0.62)
+	markPanel(sidebar, 0.48)
 
 	local divider = Instance.new("Frame")
 	divider.Size = UDim2.new(0, 1, 1, 0)
@@ -345,15 +345,34 @@ function SolarUI:CreateWindow(options)
 
 	local sideList = Instance.new("Frame")
 	sideList.BackgroundTransparency = 1
-	sideList.Size = UDim2.new(1, -16, 1, -16)
-	sideList.Position = UDim2.fromOffset(8, 10)
+	local search = Instance.new("TextBox")
+	search.Name = "Search"
+	search.Size = UDim2.new(1, -20, 0, 32)
+	search.Position = UDim2.fromOffset(10, 12)
+	search.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	search.BackgroundTransparency = 0.9
+	search.Text = ""
+	search.PlaceholderText = "Search"
+	search.PlaceholderColor3 = Theme.Muted
+	search.TextColor3 = Theme.Text
+	search.Font = FONT
+	search.TextSize = 13
+	search.ClearTextOnFocus = false
+	search.TextXAlignment = Enum.TextXAlignment.Left
+	search.ZIndex = 5
+	search.Parent = sidebar
+	corner(search, 8)
+	pad(search, 10, 10, 0, 0)
+
+	sideList.Size = UDim2.new(1, -16, 1, -58)
+	sideList.Position = UDim2.fromOffset(8, 52)
 	sideList.Parent = sidebar
 	list(sideList, 4)
 
 	local content = Instance.new("Frame")
 	content.Name = "Content"
-	content.Position = UDim2.fromOffset(156, 0)
-	content.Size = UDim2.new(1, -156, 1, 0)
+	content.Position = UDim2.fromOffset(176, 0)
+	content.Size = UDim2.new(1, -176, 1, 0)
 	content.BackgroundTransparency = 1
 	content.Parent = body
 
@@ -388,7 +407,7 @@ function SolarUI:CreateWindow(options)
 	minButton.MouseButton1Click:Connect(function()
 		minimized = not minimized
 		body.Visible = not minimized
-		window.Size = minimized and UDim2.fromOffset(window.AbsoluteSize.X, 52) or fullSize
+		window.Size = minimized and UDim2.fromOffset(window.AbsoluteSize.X, 58) or fullSize
 		shadow.Visible = not minimized
 	end)
 	closeButton.MouseButton1Click:Connect(function()
@@ -408,12 +427,20 @@ function SolarUI:CreateWindow(options)
 	local tabs = {}
 	local selected
 
+	search:GetPropertyChangedSignal("Text"):Connect(function()
+		local query = string.lower(search.Text)
+		for _, tab in ipairs(tabs) do
+			local name = string.lower(tab.label.Text)
+			tab.button.Visible = query == "" or string.find(name, query, 1, true) ~= nil
+		end
+	end)
+
 	local function selectTab(tab)
 		selected = tab
 		for _, other in ipairs(tabs) do
 			other.page.Visible = other == tab
-			other.button.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-			other.button.BackgroundTransparency = other == tab and 0.9 or 1
+			other.button.BackgroundColor3 = Theme.Accent
+			other.button.BackgroundTransparency = other == tab and 0.86 or 1
 			other.accent.BackgroundTransparency = other == tab and 0 or 1
 			other.label.TextColor3 = other == tab and Theme.Text or Theme.SubText
 			other.label.Font = other == tab and FONT_MED or FONT
@@ -424,7 +451,7 @@ function SolarUI:CreateWindow(options)
 		tabOptions = tabOptions or {}
 		local button = Instance.new("TextButton")
 		button.Name = tabOptions.name or "Tab"
-		button.Size = UDim2.new(1, 0, 0, 34)
+		button.Size = UDim2.new(1, 0, 0, 36)
 		button.BackgroundColor3 = Theme.Sidebar
 		button.BorderSizePixel = 0
 		button.AutoButtonColor = false
@@ -444,13 +471,14 @@ function SolarUI:CreateWindow(options)
 		corner(accent, 2)
 
 		local tabLabel = label(button, tabOptions.name or "Tab", 14, FONT_MED, Theme.SubText)
-		tabLabel.Position = UDim2.fromOffset(14, 0)
-		tabLabel.Size = UDim2.new(1, -20, 1, 0)
+		tabLabel.Position = UDim2.fromOffset(16, 0)
+		tabLabel.Size = UDim2.new(1, -24, 1, 0)
+		tabLabel.ZIndex = 5
 
 		local page = Instance.new("ScrollingFrame")
 		page.Name = tabOptions.name or "Page"
-		page.Size = UDim2.new(1, -20, 1, -16)
-		page.Position = UDim2.fromOffset(10, 8)
+		page.Size = UDim2.new(1, -28, 1, -20)
+		page.Position = UDim2.fromOffset(16, 12)
 		page.BackgroundTransparency = 1
 		page.BorderSizePixel = 0
 		page.ScrollBarThickness = 4
@@ -459,8 +487,13 @@ function SolarUI:CreateWindow(options)
 		page.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		page.Visible = false
 		page.Parent = content
-		local pageList = list(page, 8)
-		pad(page, 4, 8, 4, 8)
+		local pageList = list(page, 10)
+		pad(page, 2, 6, 2, 8)
+
+		local heading = label(page, tabOptions.name or "Tab", 26, FONT_BOLD, Theme.Text)
+		heading.Size = UDim2.new(1, 0, 0, 34)
+		heading.LayoutOrder = 0
+		heading.ZIndex = 5
 
 		local tab = {
 			button = button,
@@ -486,8 +519,8 @@ function SolarUI:CreateWindow(options)
 
 		function tabApi:CreateSection(sectionOptions)
 			sectionOptions = sectionOptions or {}
-			local section = label(page, sectionOptions.name or "Section", 12, FONT_BOLD, Theme.Muted)
-			section.Size = UDim2.new(1, 0, 0, 18)
+			local section = label(page, string.upper(sectionOptions.name or "Section"), 11, FONT_BOLD, Theme.Muted)
+			section.Size = UDim2.new(1, 0, 0, 16)
 			section.LayoutOrder = nextOrder()
 			section.TextXAlignment = Enum.TextXAlignment.Left
 			return section
@@ -507,7 +540,7 @@ function SolarUI:CreateWindow(options)
 			row.Parent = page
 			corner(row, 8)
 			stroke(row, Theme.Stroke, 1)
-			markPanel(row, 0.58)
+			markPanel(row, 0.34)
 
 			local name = label(row, toggleOptions.name or "Toggle", 14, FONT_MED, Theme.Text)
 			name.Position = UDim2.fromOffset(12, toggleOptions.description and 8 or 0)
@@ -576,7 +609,7 @@ function SolarUI:CreateWindow(options)
 			row.Parent = page
 			corner(row, 8)
 			stroke(row, Theme.Stroke, 1)
-			markPanel(row, 0.58)
+			markPanel(row, 0.34)
 
 			local name = label(row, buttonOptions.name or "Button", 14, FONT_MED, Theme.Text)
 			name.Position = UDim2.fromOffset(12, buttonOptions.description and 8 or 0)
@@ -619,7 +652,7 @@ function SolarUI:CreateWindow(options)
 			row.Parent = page
 			corner(row, 8)
 			stroke(row, Theme.Stroke, 1)
-			markPanel(row, 0.58)
+			markPanel(row, 0.34)
 
 			local name = label(row, textOptions.name or "Status", 13, FONT_MED, Theme.Text)
 			name.Position = UDim2.fromOffset(12, 8)
@@ -653,7 +686,7 @@ function SolarUI:CreateWindow(options)
 			row.Parent = page
 			corner(row, 8)
 			stroke(row, Theme.Stroke, 1)
-			markPanel(row, 0.58)
+			markPanel(row, 0.34)
 
 			local name = label(row, dropOptions.name or "Dropdown", 14, FONT_MED, Theme.Text)
 			name.Position = UDim2.fromOffset(12, dropOptions.description and 8 or 6)
@@ -825,7 +858,7 @@ function SolarUI:CreateWindow(options)
 			row.Parent = page
 			corner(row, 8)
 			stroke(row, Theme.Stroke, 1)
-			markPanel(row, 0.58)
+			markPanel(row, 0.34)
 
 			local name = label(row, inputOptions.name or "Input", 14, FONT_MED, Theme.Text)
 			name.Position = UDim2.fromOffset(12, 8)
@@ -899,7 +932,7 @@ function SolarUI:CreateWindow(options)
 		if typeof(tintColor) == "Color3" then
 			tint.BackgroundColor3 = tintColor
 		end
-		tint.BackgroundTransparency = image == "" and 1 or 0.78
+		tint.BackgroundTransparency = image == "" and 1 or 0.62
 		if type(panelTransparency) == "number" then
 			for _, inst in ipairs(panels) do
 				inst:SetAttribute("Glass", panelTransparency)

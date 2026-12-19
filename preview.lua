@@ -4,7 +4,7 @@ local window = UI:CreateWindow({
 	name = "Solar UI",
 	subtitle = "Component demo",
 	background = "https://raw.githubusercontent.com/elliecodinglol/solar-ui/main/bg.png",
-	tint = Color3.fromRGB(8, 10, 14),
+	tint = Color3.fromRGB(28, 46, 64),
 })
 
 local home = window:CreateTab({ name = "Home" })
