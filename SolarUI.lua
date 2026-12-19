@@ -1,0 +1,798 @@
+-- Solar UI. Fluent layout, solid panels, no acrylic blur.
+-- API matches the Rayfield calls solar.lua already makes.
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+
+local Theme = {
+	Window = Color3.fromRGB(32, 32, 36),
+	Sidebar = Color3.fromRGB(24, 24, 28),
+	TitleBar = Color3.fromRGB(38, 38, 42),
+	Row = Color3.fromRGB(46, 46, 52),
+	RowHover = Color3.fromRGB(54, 54, 60),
+	Stroke = Color3.fromRGB(68, 68, 76),
+	Text = Color3.fromRGB(244, 244, 246),
+	SubText = Color3.fromRGB(164, 164, 174),
+	Muted = Color3.fromRGB(120, 120, 130),
+	Accent = Color3.fromRGB(96, 205, 255),
+	AccentInk = Color3.fromRGB(16, 24, 32),
+	ToggleOff = Color3.fromRGB(78, 78, 86),
+	Field = Color3.fromRGB(26, 26, 30),
+	Danger = Color3.fromRGB(255, 110, 110),
+}
+
+local FONT = Enum.Font.Gotham
+local FONT_MED = Enum.Font.GothamMedium
+local FONT_BOLD = Enum.Font.GothamBold
+
+local function guiParent()
+	local ok, parent = pcall(function()
+		return gethui()
+	end)
+	if ok and typeof(parent) == "Instance" then
+		return parent
+	end
+	local core = game:GetService("CoreGui")
+	if core then
+		return core
+	end
+	return Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local function corner(parent, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+	return c
+end
+
+local function stroke(parent, color, thickness)
+	local s = Instance.new("UIStroke")
+	s.Color = color or Theme.Stroke
+	s.Thickness = thickness or 1
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = parent
+	return s
+end
+
+local function pad(parent, left, right, top, bottom)
+	local p = Instance.new("UIPadding")
+	p.PaddingLeft = UDim.new(0, left or 0)
+	p.PaddingRight = UDim.new(0, right or left or 0)
+	p.PaddingTop = UDim.new(0, top or 0)
+	p.PaddingBottom = UDim.new(0, bottom or top or 0)
+	p.Parent = parent
+	return p
+end
+
+local function list(parent, padding)
+	local l = Instance.new("UIListLayout")
+	l.Padding = UDim.new(0, padding or 8)
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = parent
+	return l
+end
+
+local function label(parent, text, size, font, color)
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Font = font or FONT
+	t.TextSize = size or 14
+	t.TextColor3 = color or Theme.Text
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.TextYAlignment = Enum.TextYAlignment.Center
+	t.Text = tostring(text or "")
+	t.Parent = parent
+	return t
+end
+
+local function canUseFiles()
+	return type(isfile) == "function" and type(readfile) == "function" and type(writefile) == "function"
+end
+
+local SolarUI = {}
+SolarUI.__index = SolarUI
+
+function SolarUI.new()
+	return setmetatable({
+		windows = {},
+	}, SolarUI)
+end
+
+function SolarUI:CreateWindow(options)
+	options = options or {}
+	local config = options.configuration or {}
+	local folder = config.customFolder or "SolarUI"
+	local fileName = (config.fileName or "config") .. ".json"
+	local configPath = folder .. "/" .. fileName
+	local flags = {}
+
+	local function loadFlags()
+		if config.autoLoad == false or not canUseFiles() then
+			return
+		end
+		local ok, exists = pcall(isfile, configPath)
+		if not ok or not exists then
+			return
+		end
+		local okRead, raw = pcall(readfile, configPath)
+		if not okRead or type(raw) ~= "string" or raw == "" then
+			return
+		end
+		local okDecode, data = pcall(function()
+			return HttpService:JSONDecode(raw)
+		end)
+		if okDecode and type(data) == "table" then
+			flags = data
+		end
+	end
+
+	local function saveFlags()
+		if config.autoSave == false or not canUseFiles() then
+			return
+		end
+		pcall(function()
+			if type(makefolder) == "function" and isfolder and not isfolder(folder) then
+				makefolder(folder)
+			end
+			writefile(configPath, HttpService:JSONEncode(flags))
+		end)
+	end
+
+	loadFlags()
+
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "SolarUI"
+	screen.ResetOnSpawn = false
+	screen.IgnoreGuiInset = true
+	screen.DisplayOrder = 200
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screen.Parent = guiParent()
+
+	local window = Instance.new("Frame")
+	window.Name = "Window"
+	window.Size = UDim2.fromOffset(620, 460)
+	window.Position = UDim2.new(0.5, -310, 0.5, -230)
+	window.BackgroundColor3 = Theme.Window
+	window.BorderSizePixel = 0
+	window.Active = true
+	window.Parent = screen
+	corner(window, 10)
+	stroke(window, Theme.Stroke, 1)
+
+	local titleBar = Instance.new("Frame")
+	titleBar.Name = "TitleBar"
+	titleBar.Size = UDim2.new(1, 0, 0, 42)
+	titleBar.BackgroundColor3 = Theme.TitleBar
+	titleBar.BorderSizePixel = 0
+	titleBar.Active = true
+	titleBar.Parent = window
+	corner(titleBar, 10)
+
+	local titleFill = Instance.new("Frame")
+	titleFill.Size = UDim2.new(1, 0, 0, 12)
+	titleFill.Position = UDim2.new(0, 0, 1, -12)
+	titleFill.BackgroundColor3 = Theme.TitleBar
+	titleFill.BorderSizePixel = 0
+	titleFill.Parent = titleBar
+
+	local titleText = label(titleBar, options.name or "Solar", 15, FONT_BOLD, Theme.Text)
+	titleText.Position = UDim2.fromOffset(16, 0)
+	titleText.Size = UDim2.new(1, -140, 1, 0)
+
+	if options.subtitle and options.subtitle ~= "" then
+		titleText.Text = tostring(options.name or "Solar") .. "   "
+		local sub = label(titleBar, options.subtitle, 13, FONT, Theme.SubText)
+		sub.Position = UDim2.fromOffset(16 + 8, 0)
+		sub.Size = UDim2.new(1, -160, 1, 0)
+		sub.TextXAlignment = Enum.TextXAlignment.Left
+		task.defer(function()
+			local width = titleText.TextBounds.X
+			sub.Position = UDim2.fromOffset(16 + width + 10, 0)
+		end)
+	end
+
+	local function chromeButton(text, order)
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.fromOffset(28, 28)
+		b.Position = UDim2.new(1, -12 - order * 32, 0.5, -14)
+		b.BackgroundTransparency = 1
+		b.Font = FONT
+		b.TextSize = 16
+		b.TextColor3 = Theme.SubText
+		b.Text = text
+		b.AutoButtonColor = false
+		b.Parent = titleBar
+		b.MouseEnter:Connect(function()
+			b.TextColor3 = Theme.Text
+		end)
+		b.MouseLeave:Connect(function()
+			b.TextColor3 = Theme.SubText
+		end)
+		return b
+	end
+
+	local closeButton = chromeButton("×", 1)
+	local minButton = chromeButton("–", 2)
+
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.Position = UDim2.fromOffset(0, 42)
+	body.Size = UDim2.new(1, 0, 1, -42)
+	body.BackgroundTransparency = 1
+	body.Parent = window
+
+	local sidebar = Instance.new("Frame")
+	sidebar.Name = "Sidebar"
+	sidebar.Size = UDim2.new(0, 168, 1, 0)
+	sidebar.BackgroundColor3 = Theme.Sidebar
+	sidebar.BorderSizePixel = 0
+	sidebar.Parent = body
+
+	local sideList = Instance.new("Frame")
+	sideList.BackgroundTransparency = 1
+	sideList.Size = UDim2.new(1, -16, 1, -16)
+	sideList.Position = UDim2.fromOffset(8, 10)
+	sideList.Parent = sidebar
+	list(sideList, 4)
+
+	local content = Instance.new("Frame")
+	content.Name = "Content"
+	content.Position = UDim2.fromOffset(168, 0)
+	content.Size = UDim2.new(1, -168, 1, 0)
+	content.BackgroundTransparency = 1
+	content.Parent = body
+
+	local dragging = false
+	local dragStart, startPos
+	titleBar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = window.Position
+		end
+	end)
+	titleBar.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if not dragging then
+			return
+		end
+		if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		local delta = input.Position - dragStart
+		window.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end)
+
+	local minimized = false
+	local fullSize = window.Size
+	minButton.MouseButton1Click:Connect(function()
+		minimized = not minimized
+		body.Visible = not minimized
+		window.Size = minimized and UDim2.fromOffset(window.AbsoluteSize.X, 42) or fullSize
+	end)
+	closeButton.MouseButton1Click:Connect(function()
+		screen.Enabled = not screen.Enabled
+	end)
+
+	local notifyHolder = Instance.new("Frame")
+	notifyHolder.Name = "Notices"
+	notifyHolder.AnchorPoint = Vector2.new(1, 0)
+	notifyHolder.Position = UDim2.new(1, -16, 0, 16)
+	notifyHolder.Size = UDim2.fromOffset(300, 400)
+	notifyHolder.BackgroundTransparency = 1
+	notifyHolder.Parent = screen
+	list(notifyHolder, 8)
+
+	local api = {}
+	local tabs = {}
+	local selected
+
+	local function selectTab(tab)
+		selected = tab
+		for _, other in ipairs(tabs) do
+			other.page.Visible = other == tab
+			other.button.BackgroundColor3 = other == tab and Theme.Row or Theme.Sidebar
+			other.accent.BackgroundTransparency = other == tab and 0 or 1
+			other.label.TextColor3 = other == tab and Theme.Text or Theme.SubText
+		end
+	end
+
+	function api:CreateTab(tabOptions)
+		tabOptions = tabOptions or {}
+		local button = Instance.new("TextButton")
+		button.Name = tabOptions.name or "Tab"
+		button.Size = UDim2.new(1, 0, 0, 34)
+		button.BackgroundColor3 = Theme.Sidebar
+		button.BorderSizePixel = 0
+		button.AutoButtonColor = false
+		button.Text = ""
+		button.Parent = sideList
+		corner(button, 6)
+
+		local accent = Instance.new("Frame")
+		accent.Size = UDim2.new(0, 3, 1, -12)
+		accent.Position = UDim2.fromOffset(0, 6)
+		accent.BackgroundColor3 = Theme.Accent
+		accent.BorderSizePixel = 0
+		accent.BackgroundTransparency = 1
+		accent.Parent = button
+		corner(accent, 2)
+
+		local tabLabel = label(button, tabOptions.name or "Tab", 14, FONT_MED, Theme.SubText)
+		tabLabel.Position = UDim2.fromOffset(14, 0)
+		tabLabel.Size = UDim2.new(1, -20, 1, 0)
+
+		local page = Instance.new("ScrollingFrame")
+		page.Name = tabOptions.name or "Page"
+		page.Size = UDim2.new(1, -20, 1, -16)
+		page.Position = UDim2.fromOffset(10, 8)
+		page.BackgroundTransparency = 1
+		page.BorderSizePixel = 0
+		page.ScrollBarThickness = 4
+		page.ScrollBarImageColor3 = Theme.Stroke
+		page.CanvasSize = UDim2.new()
+		page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		page.Visible = false
+		page.Parent = content
+		local pageList = list(page, 8)
+		pad(page, 4, 8, 4, 8)
+
+		local tab = {
+			button = button,
+			page = page,
+			accent = accent,
+			label = tabLabel,
+		}
+		table.insert(tabs, tab)
+		button.MouseButton1Click:Connect(function()
+			selectTab(tab)
+		end)
+		if not selected then
+			selectTab(tab)
+		end
+
+		local order = 0
+		local function nextOrder()
+			order += 1
+			return order
+		end
+
+		local tabApi = {}
+
+		function tabApi:CreateSection(sectionOptions)
+			sectionOptions = sectionOptions or {}
+			local section = label(page, sectionOptions.name or "Section", 12, FONT_BOLD, Theme.Muted)
+			section.Size = UDim2.new(1, 0, 0, 18)
+			section.LayoutOrder = nextOrder()
+			section.TextXAlignment = Enum.TextXAlignment.Left
+			return section
+		end
+
+		function tabApi:CreateToggle(toggleOptions)
+			toggleOptions = toggleOptions or {}
+			local saved = toggleOptions.flag and flags[toggleOptions.flag]
+			local value = if saved ~= nil then saved == true else toggleOptions.value == true
+
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, 0, 0, toggleOptions.description and 54 or 42)
+			row.BackgroundColor3 = Theme.Row
+			row.BorderSizePixel = 0
+			row.LayoutOrder = nextOrder()
+			row.Parent = page
+			corner(row, 8)
+			stroke(row, Theme.Stroke, 1)
+
+			local name = label(row, toggleOptions.name or "Toggle", 14, FONT_MED, Theme.Text)
+			name.Position = UDim2.fromOffset(12, toggleOptions.description and 8 or 0)
+			name.Size = UDim2.new(1, -72, 0, toggleOptions.description and 18 or 42)
+
+			if toggleOptions.description then
+				local desc = label(row, toggleOptions.description, 12, FONT, Theme.SubText)
+				desc.Position = UDim2.fromOffset(12, 28)
+				desc.Size = UDim2.new(1, -72, 0, 16)
+				desc.TextTruncate = Enum.TextTruncate.AtEnd
+			end
+
+			local switch = Instance.new("TextButton")
+			switch.Size = UDim2.fromOffset(40, 22)
+			switch.Position = UDim2.new(1, -52, 0.5, -11)
+			switch.BackgroundColor3 = value and Theme.Accent or Theme.ToggleOff
+			switch.Text = ""
+			switch.AutoButtonColor = false
+			switch.Parent = row
+			corner(switch, 11)
+
+			local knob = Instance.new("Frame")
+			knob.Size = UDim2.fromOffset(16, 16)
+			knob.Position = value and UDim2.fromOffset(21, 3) or UDim2.fromOffset(3, 3)
+			knob.BackgroundColor3 = value and Theme.AccentInk or Theme.Text
+			knob.BorderSizePixel = 0
+			knob.Parent = switch
+			corner(knob, 8)
+
+			local toggle = { value = value }
+
+			local function paint()
+				switch.BackgroundColor3 = toggle.value and Theme.Accent or Theme.ToggleOff
+				knob.Position = toggle.value and UDim2.fromOffset(21, 3) or UDim2.fromOffset(3, 3)
+				knob.BackgroundColor3 = toggle.value and Theme.AccentInk or Theme.Text
+			end
+
+			function toggle:Set(newValue, skipCallback)
+				toggle.value = newValue and true or false
+				paint()
+				if toggleOptions.flag then
+					flags[toggleOptions.flag] = toggle.value
+					saveFlags()
+				end
+				if skipCallback ~= true and toggleOptions.callback then
+					toggleOptions.callback(toggle.value)
+				end
+			end
+
+			switch.MouseButton1Click:Connect(function()
+				toggle:Set(not toggle.value, false)
+			end)
+			return toggle
+		end
+
+		function tabApi:CreateButton(buttonOptions)
+			buttonOptions = buttonOptions or {}
+			local row = Instance.new("TextButton")
+			row.Size = UDim2.new(1, 0, 0, buttonOptions.description and 54 or 42)
+			row.BackgroundColor3 = Theme.Row
+			row.BorderSizePixel = 0
+			row.AutoButtonColor = false
+			row.Text = ""
+			row.LayoutOrder = nextOrder()
+			row.Parent = page
+			corner(row, 8)
+			stroke(row, Theme.Stroke, 1)
+
+			local name = label(row, buttonOptions.name or "Button", 14, FONT_MED, Theme.Text)
+			name.Position = UDim2.fromOffset(12, buttonOptions.description and 8 or 0)
+			name.Size = UDim2.new(1, -36, 0, buttonOptions.description and 18 or 42)
+
+			if buttonOptions.description then
+				local desc = label(row, buttonOptions.description, 12, FONT, Theme.SubText)
+				desc.Position = UDim2.fromOffset(12, 28)
+				desc.Size = UDim2.new(1, -36, 0, 16)
+				desc.TextTruncate = Enum.TextTruncate.AtEnd
+			end
+
+			local chevron = label(row, ">", 16, FONT_MED, Theme.SubText)
+			chevron.Size = UDim2.fromOffset(16, 42)
+			chevron.Position = UDim2.new(1, -24, 0.5, -21)
+			chevron.TextXAlignment = Enum.TextXAlignment.Center
+
+			row.MouseEnter:Connect(function()
+				row.BackgroundColor3 = Theme.RowHover
+			end)
+			row.MouseLeave:Connect(function()
+				row.BackgroundColor3 = Theme.Row
+			end)
+			row.MouseButton1Click:Connect(function()
+				if buttonOptions.callback then
+					buttonOptions.callback()
+				end
+			end)
+			return row
+		end
+
+		function tabApi:CreateText(textOptions)
+			textOptions = textOptions or {}
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, 0, 0, 58)
+			row.BackgroundColor3 = Theme.Row
+			row.BorderSizePixel = 0
+			row.LayoutOrder = nextOrder()
+			row.Parent = page
+			corner(row, 8)
+			stroke(row, Theme.Stroke, 1)
+
+			local name = label(row, textOptions.name or "Status", 13, FONT_MED, Theme.Text)
+			name.Position = UDim2.fromOffset(12, 8)
+			name.Size = UDim2.new(1, -24, 0, 16)
+
+			local body = label(row, textOptions.text or "", 12, FONT, Theme.SubText)
+			body.Position = UDim2.fromOffset(12, 26)
+			body.Size = UDim2.new(1, -24, 0, 24)
+			body.TextWrapped = true
+			body.TextYAlignment = Enum.TextYAlignment.Top
+
+			local textApi = {}
+			function textApi:Set(text)
+				body.Text = tostring(text or "")
+			end
+			return textApi
+		end
+
+		function tabApi:CreateDropdown(dropOptions)
+			dropOptions = dropOptions or {}
+			local saved = dropOptions.flag and flags[dropOptions.flag]
+			local optionsList = dropOptions.options or {}
+			local value = if saved ~= nil then saved else dropOptions.value
+
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, 0, 0, dropOptions.description and 58 or 46)
+			row.BackgroundColor3 = Theme.Row
+			row.BorderSizePixel = 0
+			row.LayoutOrder = nextOrder()
+			row.Parent = page
+			corner(row, 8)
+			stroke(row, Theme.Stroke, 1)
+
+			local name = label(row, dropOptions.name or "Dropdown", 14, FONT_MED, Theme.Text)
+			name.Position = UDim2.fromOffset(12, dropOptions.description and 8 or 6)
+			name.Size = UDim2.new(1, -180, 0, 18)
+
+			if dropOptions.description then
+				local desc = label(row, dropOptions.description, 12, FONT, Theme.SubText)
+				desc.Position = UDim2.fromOffset(12, 28)
+				desc.Size = UDim2.new(0.55, 0, 0, 16)
+				desc.TextTruncate = Enum.TextTruncate.AtEnd
+			end
+
+			local field = Instance.new("TextButton")
+			field.Size = UDim2.fromOffset(150, 28)
+			field.Position = UDim2.new(1, -162, 0.5, -14)
+			field.BackgroundColor3 = Theme.Field
+			field.Text = ""
+			field.AutoButtonColor = false
+			field.Parent = row
+			corner(field, 6)
+			stroke(field, Theme.Stroke, 1)
+
+			local fieldText = label(field, dropOptions.placeholder or "Select", 13, FONT, Theme.SubText)
+			fieldText.Size = UDim2.new(1, -24, 1, 0)
+			fieldText.Position = UDim2.fromOffset(8, 0)
+			fieldText.TextTruncate = Enum.TextTruncate.AtEnd
+
+			local caret = label(field, "v", 12, FONT, Theme.SubText)
+			caret.Size = UDim2.fromOffset(14, 28)
+			caret.Position = UDim2.new(1, -16, 0, 0)
+			caret.TextXAlignment = Enum.TextXAlignment.Center
+
+			local popup = Instance.new("Frame")
+			popup.Visible = false
+			popup.Size = UDim2.fromOffset(220, 220)
+			popup.BackgroundColor3 = Theme.Window
+			popup.BorderSizePixel = 0
+			popup.ZIndex = 20
+			popup.Parent = screen
+			corner(popup, 8)
+			stroke(popup, Theme.Stroke, 1)
+
+			local search = Instance.new("TextBox")
+			search.Size = UDim2.new(1, -12, 0, 26)
+			search.Position = UDim2.fromOffset(6, 6)
+			search.BackgroundColor3 = Theme.Field
+			search.Text = ""
+			search.PlaceholderText = "Search"
+			search.PlaceholderColor3 = Theme.Muted
+			search.TextColor3 = Theme.Text
+			search.Font = FONT
+			search.TextSize = 13
+			search.ClearTextOnFocus = false
+			search.ZIndex = 21
+			search.Parent = popup
+			corner(search, 6)
+
+			local listFrame = Instance.new("ScrollingFrame")
+			listFrame.Position = UDim2.fromOffset(6, 38)
+			listFrame.Size = UDim2.new(1, -12, 1, -44)
+			listFrame.BackgroundTransparency = 1
+			listFrame.BorderSizePixel = 0
+			listFrame.ScrollBarThickness = 4
+			listFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+			listFrame.CanvasSize = UDim2.new()
+			listFrame.ZIndex = 21
+			listFrame.Parent = popup
+			list(listFrame, 2)
+
+			local dropdown = {
+				value = value,
+				options = optionsList,
+			}
+
+			local function displayText()
+				if dropdown.value == nil or dropdown.value == "" then
+					return dropOptions.placeholder or "Select"
+				end
+				return tostring(dropdown.value)
+			end
+
+			local function paintField()
+				fieldText.Text = displayText()
+				fieldText.TextColor3 = (dropdown.value == nil or dropdown.value == "") and Theme.SubText or Theme.Text
+			end
+
+			local function rebuild()
+				for _, child in ipairs(listFrame:GetChildren()) do
+					if child:IsA("TextButton") then
+						child:Destroy()
+					end
+				end
+				local query = string.lower(search.Text)
+				local shown = 0
+				for _, option in ipairs(dropdown.options) do
+					local text = tostring(option)
+					if query == "" or string.find(string.lower(text), query, 1, true) then
+						shown += 1
+						local item = Instance.new("TextButton")
+						item.Size = UDim2.new(1, 0, 0, 26)
+						item.BackgroundColor3 = text == tostring(dropdown.value or "") and Theme.Row or Theme.Window
+						item.Text = text
+						item.Font = FONT
+						item.TextSize = 13
+						item.TextColor3 = Theme.Text
+						item.TextXAlignment = Enum.TextXAlignment.Left
+						item.AutoButtonColor = false
+						item.ZIndex = 22
+						item.Parent = listFrame
+						pad(item, 8, 8, 0, 0)
+						item.MouseButton1Click:Connect(function()
+							dropdown:Set(text, false)
+							popup.Visible = false
+						end)
+					end
+				end
+				popup.Size = UDim2.fromOffset(220, math.clamp(44 + shown * 28, 80, 240))
+			end
+
+			function dropdown:Refresh(newOptions)
+				dropdown.options = newOptions or {}
+				rebuild()
+				paintField()
+			end
+
+			function dropdown:Set(newValue, skipCallback)
+				if type(newValue) == "table" then
+					newValue = newValue[1]
+				end
+				dropdown.value = newValue
+				paintField()
+				if dropOptions.flag then
+					flags[dropOptions.flag] = dropdown.value
+					saveFlags()
+				end
+				if skipCallback ~= true and dropOptions.callback then
+					dropOptions.callback(dropdown.value)
+				end
+			end
+
+			field.MouseButton1Click:Connect(function()
+				popup.Visible = not popup.Visible
+				if popup.Visible then
+					local abs = field.AbsolutePosition
+					popup.Position = UDim2.fromOffset(abs.X + field.AbsoluteSize.X - 220, abs.Y + field.AbsoluteSize.Y + 4)
+					rebuild()
+				end
+			end)
+			search:GetPropertyChangedSignal("Text"):Connect(rebuild)
+			page:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+				popup.Visible = false
+			end)
+
+			paintField()
+			return dropdown
+		end
+
+		function tabApi:CreateInput(inputOptions)
+			inputOptions = inputOptions or {}
+			local saved = inputOptions.flag and flags[inputOptions.flag]
+			local value = if type(saved) == "string" then saved else tostring(inputOptions.value or "")
+
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, 0, 0, inputOptions.description and 72 or 52)
+			row.BackgroundColor3 = Theme.Row
+			row.BorderSizePixel = 0
+			row.LayoutOrder = nextOrder()
+			row.Parent = page
+			corner(row, 8)
+			stroke(row, Theme.Stroke, 1)
+
+			local name = label(row, inputOptions.name or "Input", 14, FONT_MED, Theme.Text)
+			name.Position = UDim2.fromOffset(12, 8)
+			name.Size = UDim2.new(1, -24, 0, 16)
+
+			local y = 28
+			if inputOptions.description then
+				local desc = label(row, inputOptions.description, 12, FONT, Theme.SubText)
+				desc.Position = UDim2.fromOffset(12, 26)
+				desc.Size = UDim2.new(1, -24, 0, 14)
+				desc.TextTruncate = Enum.TextTruncate.AtEnd
+				y = 44
+			end
+
+			local box = Instance.new("TextBox")
+			box.Size = UDim2.new(1, -24, 0, 26)
+			box.Position = UDim2.fromOffset(12, y)
+			box.BackgroundColor3 = Theme.Field
+			box.Text = value
+			box.PlaceholderText = inputOptions.placeholder or ""
+			box.PlaceholderColor3 = Theme.Muted
+			box.TextColor3 = Theme.Text
+			box.Font = FONT
+			box.TextSize = 13
+			box.ClearTextOnFocus = false
+			box.TextXAlignment = Enum.TextXAlignment.Left
+			box.Parent = row
+			corner(box, 6)
+			stroke(box, Theme.Stroke, 1)
+			pad(box, 8, 8, 0, 0)
+
+			local input = { value = value }
+			local errorText = label(row, "", 11, FONT, Theme.Danger)
+			errorText.Position = UDim2.fromOffset(12, y + 26)
+			errorText.Size = UDim2.new(1, -24, 0, 12)
+
+			local function commit()
+				local text = box.Text
+				if inputOptions.validate then
+					local ok, err = inputOptions.validate(text)
+					if ok == false then
+						errorText.Text = tostring(err or "Invalid")
+						box.Text = input.value
+						return
+					end
+				end
+				errorText.Text = ""
+				input.value = text
+				if inputOptions.flag then
+					flags[inputOptions.flag] = input.value
+					saveFlags()
+				end
+				if inputOptions.callback then
+					inputOptions.callback(input.value)
+				end
+			end
+
+			box.FocusLost:Connect(function()
+				commit()
+			end)
+			return input
+		end
+
+		return tabApi
+	end
+
+	function api:Notify(notice)
+		notice = notice or {}
+		local card = Instance.new("Frame")
+		card.Size = UDim2.new(1, 0, 0, 0)
+		card.AutomaticSize = Enum.AutomaticSize.Y
+		card.BackgroundColor3 = Theme.Window
+		card.BorderSizePixel = 0
+		card.Parent = notifyHolder
+		corner(card, 8)
+		stroke(card, Theme.Accent, 1)
+		pad(card, 12, 12, 10, 10)
+		list(card, 2)
+
+		local title = label(card, notice.title or "Solar", 14, FONT_BOLD, Theme.Text)
+		title.Size = UDim2.new(1, 0, 0, 16)
+		local body = label(card, notice.content or "", 13, FONT, Theme.SubText)
+		body.Size = UDim2.new(1, 0, 0, 0)
+		body.AutomaticSize = Enum.AutomaticSize.Y
+		body.TextWrapped = true
+
+		local duration = tonumber(notice.duration) or 3
+		task.delay(duration, function()
+			if card.Parent then
+				card:Destroy()
+			end
+		end)
+		return card
+	end
+
+	return api
+end
+
+return SolarUI.new()
